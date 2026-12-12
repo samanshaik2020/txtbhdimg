@@ -1,186 +1,43 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import {
-    Download,
-    Upload,
-    Trash2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { Slider } from "@/components/ui/slider";
-import ToolsNavbar from "@/components/ToolsNavbar";
-import { useSharedImage } from "@/components/SharedImageContext";
+import { useToolPhoto } from "@/components/SharedImageContext";
+import { DownloadLink, Preview, useCanvasPreview, Workspace } from "../Workspace";
+import styles from "../tools.module.css";
+
+function drawPhoto(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0);
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export default function CompressImagePage() {
-    const [isDark, setIsDark] = useState(true);
-    const [mounted, setMounted] = useState(false);
-    const { sharedImage, setSharedImage, clearSharedImage } = useSharedImage();
-    const [image, setImage] = useState<string | null>(null);
-    const [originalFile, setOriginalFile] = useState<File | null>(null);
-    const [quality, setQuality] = useState(80);
-    const [compressedImage, setCompressedImage] = useState<string | null>(null);
-    const [originalSize, setOriginalSize] = useState(0);
-    const [compressedSize, setCompressedSize] = useState(0);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { file, image } = useToolPhoto();
+  const [quality, setQuality] = useState(80);
+  const { result, error } = useCanvasPreview(drawPhoto, "image/jpeg", quality / 100);
+  const savings = result ? Math.round((1 - result.bytes / file.size) * 100) : 0;
 
-    // Handle mounting and theme initialization
-    useEffect(() => {
-        setMounted(true);
-        const saved = localStorage.getItem("theme");
-        if (saved) {
-            setIsDark(saved === "dark");
-        }
-    }, []);
-
-    // Load shared image on mount
-    useEffect(() => {
-        if (mounted && sharedImage && !image) {
-            setImage(sharedImage);
-            // Estimate original size from data URL
-            const base64Length = sharedImage.length - (sharedImage.indexOf(',') + 1);
-            setOriginalSize(Math.round(base64Length * 0.75));
-        }
-    }, [mounted, sharedImage, image]);
-
-    useEffect(() => {
-        if (mounted) {
-            document.documentElement.classList.remove("light", "dark");
-            document.documentElement.classList.add(isDark ? "dark" : "light");
-            localStorage.setItem("theme", isDark ? "dark" : "light");
-        }
-    }, [isDark, mounted]);
-
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setOriginalFile(file);
-        setOriginalSize(file.size);
-        const url = URL.createObjectURL(file);
-        setImage(url);
-        setSharedImage(url); // Share the image with other tools
-        setCompressedImage(null);
-    };
-
-    const compressImage = useCallback(() => {
-        if (!image || !canvasRef.current) return;
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-            const canvas = canvasRef.current!;
-            canvas.width = img.width;
-            canvas.height = img.height;
-            canvas.getContext("2d")!.drawImage(img, 0, 0);
-            canvas.toBlob((blob) => {
-                if (blob) {
-                    setCompressedImage(URL.createObjectURL(blob));
-                    setCompressedSize(blob.size);
-                }
-            }, "image/jpeg", quality / 100);
-        };
-        img.src = image;
-    }, [image, quality]);
-
-    useEffect(() => {
-        if (image) {
-            const timer = setTimeout(compressImage, 300);
-            return () => clearTimeout(timer);
-        }
-    }, [image, quality, compressImage]);
-
-    const downloadImage = () => {
-        if (!compressedImage) return;
-        const link = document.createElement("a");
-        link.download = `compressed-${originalFile?.name || "image.jpg"}`;
-        link.href = compressedImage;
-        link.click();
-    };
-
-    const formatSize = (bytes: number) => {
-        if (bytes < 1024) return `${bytes} B`;
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-    };
-
-    const savings = originalSize > 0 ? Math.round((1 - compressedSize / originalSize) * 100) : 0;
-
-    if (!mounted) return null;
-
-    return (
-        <div className={`h-screen flex flex-col overflow-hidden ${isDark ? "bg-zinc-950 text-white" : "bg-white text-zinc-900"}`}>
-            <canvas ref={canvasRef} className="hidden" />
-
-            {/* Navbar */}
-            <ToolsNavbar isDark={isDark} onThemeToggle={() => setIsDark(!isDark)} />
-
-            {/* Main Content */}
-            <main className="flex-1 flex items-center justify-center p-4 overflow-hidden">
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-
-                {!image ? (
-                    <div
-                        onClick={() => fileInputRef.current?.click()}
-                        className={`w-full max-w-2xl border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-emerald-500/50 hover:bg-emerald-500/5" : "border-zinc-300 hover:border-emerald-500/50 hover:bg-emerald-50"
-                            }`}
-                    >
-                        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3 ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
-                            <Upload className="w-8 h-8 text-emerald-500" />
-                        </div>
-                        <p className="text-lg font-medium mb-1">Upload an image</p>
-                        <p className={`text-sm ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>PNG, JPG, WEBP</p>
-                    </div>
-                ) : (
-                    <div className="w-full max-w-4xl flex flex-col gap-4">
-                        {/* Quality Slider */}
-                        <div className={`p-4 rounded-xl ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium">Quality</span>
-                                <span className={`text-xl font-bold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{quality}%</span>
-                            </div>
-                            <Slider value={[quality]} onValueChange={([v]) => setQuality(v)} min={10} max={100} step={5} />
-                        </div>
-
-                        {/* Image Previews */}
-                        <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
-                            <div className={`p-3 rounded-xl ${isDark ? "bg-zinc-900" : "bg-zinc-100"} flex flex-col`}>
-                                <div className="flex justify-between mb-2">
-                                    <span className={`text-xs font-medium ${isDark ? "text-zinc-400" : "text-zinc-600"}`}>Original</span>
-                                    <span className={`text-xs ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>{formatSize(originalSize)}</span>
-                                </div>
-                                <div className="flex-1 rounded-lg overflow-hidden bg-black/20 flex items-center justify-center" style={{ maxHeight: "35vh" }}>
-                                    <img src={image} alt="Original" className="max-w-full max-h-full object-contain" />
-                                </div>
-                            </div>
-                            <div className={`p-3 rounded-xl ${isDark ? "bg-zinc-900" : "bg-zinc-100"} flex flex-col`}>
-                                <div className="flex justify-between mb-2">
-                                    <span className={`text-xs font-medium ${isDark ? "text-zinc-400" : "text-zinc-600"}`}>Compressed</span>
-                                    <div className="flex gap-2">
-                                        <span className={`text-xs ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>{formatSize(compressedSize)}</span>
-                                        {savings > 0 && <span className="text-xs font-medium text-emerald-500">-{savings}%</span>}
-                                    </div>
-                                </div>
-                                <div className="flex-1 rounded-lg overflow-hidden bg-black/20 flex items-center justify-center" style={{ maxHeight: "35vh" }}>
-                                    {compressedImage ? (
-                                        <img src={compressedImage} alt="Compressed" className="max-w-full max-h-full object-contain" />
-                                    ) : (
-                                        <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex gap-3">
-                            <Button onClick={downloadImage} disabled={!compressedImage} className="flex-1 h-10 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-sm">
-                                <Download className="w-4 h-4 mr-2" /> Download
-                            </Button>
-                            <Button onClick={() => { setImage(null); setCompressedImage(null); clearSharedImage(); }} variant="outline" className={`h-10 rounded-xl ${isDark ? "border-zinc-700" : "border-zinc-300"}`}>
-                                <Trash2 className="w-4 h-4" />
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </main>
-        </div>
-    );
+  return (
+    <Workspace preview={
+      <>
+        <Preview src={image.src} label={`Original · ${formatSize(file.size)}`} />
+        <Preview src={result?.src} label={result ? `JPEG · ${formatSize(result.bytes)}` : "JPEG"} error={error} />
+      </>
+    }>
+      <div className={styles.row}><h2>JPEG quality</h2><output>{quality}%</output></div>
+      <Slider aria-label="JPEG quality" value={[quality]} onValueChange={([value]) => setQuality(value)} min={10} max={100} step={5} />
+      <p aria-live="polite">
+        {savings > 0 ? `Your file is ${savings}% smaller.` : "Lower the quality to reduce the file size."}
+      </p>
+      <DownloadLink src={result?.src} filename={`compressed-${file.name.replace(/\.[^.]+$/, "")}.jpg`}>Download JPG</DownloadLink>
+    </Workspace>
+  );
 }

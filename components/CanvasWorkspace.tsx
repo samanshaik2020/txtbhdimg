@@ -24,6 +24,7 @@ export function CanvasWorkspace() {
     const {
         image,
         foregroundImage,
+        isProcessing,
         imageOpacity,
         backgroundVisible,
         foregroundVisible,
@@ -232,8 +233,8 @@ export function CanvasWorkspace() {
         (window as unknown as { exportCanvas: () => void }).exportCanvas = exportCanvas;
     }, [exportCanvas]);
 
-    const checkerColor1 = isDark ? "#1a1a1a" : "#f0f0f0";
-    const checkerColor2 = isDark ? "#252525" : "#e0e0e0";
+    const checkerColor1 = isDark ? "#1a1a1a" : "#faf9f7";
+    const checkerColor2 = isDark ? "#252525" : "#eeedea";
 
     // Get text shadow/stroke config for Konva
     const getTextConfig = (text: TextElement) => ({
@@ -354,7 +355,7 @@ export function CanvasWorkspace() {
                     {guides.x !== null && (
                         <Line
                             points={[guides.x, imageY, guides.x, imageY + imageSize.height]}
-                            stroke="#8b5cf6"
+                            stroke="#f04a19"
                             strokeWidth={1}
                             dash={[4, 4]}
                         />
@@ -362,7 +363,7 @@ export function CanvasWorkspace() {
                     {guides.y !== null && (
                         <Line
                             points={[imageX, guides.y, imageX + imageSize.width, guides.y]}
-                            stroke="#8b5cf6"
+                            stroke="#f04a19"
                             strokeWidth={1}
                             dash={[4, 4]}
                         />
@@ -371,9 +372,9 @@ export function CanvasWorkspace() {
                     {/* Transformer */}
                     <Transformer
                         ref={transformerRef}
-                        borderStroke="#8b5cf6"
+                        borderStroke="#f04a19"
                         borderStrokeWidth={2}
-                        anchorStroke="#8b5cf6"
+                        anchorStroke="#f04a19"
                         anchorFill="#ffffff"
                         anchorSize={10}
                         anchorCornerRadius={5}
@@ -394,35 +395,10 @@ export function CanvasWorkspace() {
                 </Layer>
             </Stage>
 
-            {/* Empty state */}
-            {!image && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className={`text-center max-w-xs px-8 py-10 rounded-3xl ${isDark ? "bg-zinc-900/80" : "bg-white/80"
-                        } backdrop-blur-sm`}>
-                        <div className={`w-20 h-20 rounded-2xl mx-auto mb-5 flex items-center justify-center ${isDark ? "bg-zinc-800" : "bg-zinc-100"
-                            }`}>
-                            <svg
-                                className={`h-10 w-10 ${isDark ? "text-zinc-600" : "text-zinc-400"}`}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                            </svg>
-                        </div>
-                        <p className={`text-lg font-semibold mb-2 ${isDark ? "text-white" : "text-zinc-900"}`}>
-                            Upload an image
-                        </p>
-                        <p className={`text-sm ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>
-                            Your text will magically appear behind the subject
-                        </p>
-                    </div>
-                </div>
+            {image && !isProcessing && !foregroundImage && (
+                <p role="alert" className="absolute inset-x-3 top-3 mx-auto w-fit rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-950">
+                    Couldn’t separate the subject. Use Replace to try the image again.
+                </p>
             )}
 
             {/* Keyboard shortcuts hint - hidden on mobile */}

@@ -1,85 +1,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ThemeProvider, useTheme } from "@/components/ThemeProvider";
 import { ToolSidebar } from "@/components/ToolSidebar";
 import { MobileToolbar } from "@/components/MobileToolbar";
-import { TourGuide } from "@/components/TourGuide";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { useEditorStore } from "@/lib/store";
+import { EditorFrame } from "@/app/editor/EditorFrame";
 
-// Dynamic import for react-konva (requires client-side rendering)
 const CanvasWorkspace = dynamic(
-    () => import("@/components/CanvasWorkspace").then((mod) => mod.CanvasWorkspace),
-    {
-        ssr: false,
-        loading: () => (
-            <div className="flex-1 flex items-center justify-center bg-zinc-900">
-                <div className="text-center">
-                    <div className="w-10 h-10 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                    <p className="text-sm text-zinc-400 font-medium">Loading canvas...</p>
-                </div>
-            </div>
-        ),
-    }
+  () => import("@/components/CanvasWorkspace").then((module) => module.CanvasWorkspace),
+  {
+    ssr: false,
+    loading: () => <p role="status" className="grid h-full place-items-center text-sm">Loading canvas…</p>,
+  },
 );
 
-function EditorContent() {
-    const { theme } = useTheme();
-    const isDark = theme === "dark";
-
-    return (
-        <div className={`flex h-screen overflow-hidden transition-colors ${isDark ? "bg-zinc-950" : "bg-zinc-50"}`}>
-            {/* Left Sidebar - Hidden on mobile */}
-            <ToolSidebar />
-
-            {/* Main Canvas Area */}
-            <div className="flex-1 flex flex-col min-w-0">
-                {/* Top Bar - Hidden on mobile (MobileToolbar has its own header) */}
-                <div className={`h-12 hidden md:flex items-center justify-between px-6 border-b transition-colors ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-zinc-200"
-                    }`}>
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href="/"
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${isDark ? "bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800" : "bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200"
-                                }`}
-                        >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            Back
-                        </Link>
-                        <div className={`px-3 py-1 rounded-lg text-xs font-medium ${isDark ? "bg-zinc-900 text-zinc-400" : "bg-zinc-100 text-zinc-600"
-                            }`}>
-                            Canvas
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className={`text-xs ${isDark ? "text-zinc-600" : "text-zinc-400"}`}>
-                            Drag to move • Corners to resize • Click empty area to deselect
-                        </span>
-                    </div>
-                </div>
-
-                {/* Canvas Container - Adjusted padding for mobile */}
-                <div className="flex-1 p-1 md:p-4 pt-14 pb-1 md:pt-4 md:pb-4">
-                    <CanvasWorkspace />
-                </div>
-            </div>
-
-            {/* Mobile Toolbar - Only visible on mobile */}
-            <MobileToolbar />
-
-            {/* Tour Guide - Hidden on mobile */}
-            <div className="hidden md:block">
-                <TourGuide />
-            </div>
-        </div>
-    );
-}
-
 export default function EditorPage() {
-    return (
-        <ThemeProvider>
-            <EditorContent />
-        </ThemeProvider>
-    );
+  const { image, isProcessing, loadImage, undo, redo } = useEditorStore();
+
+  return (
+    <EditorFrame
+      ready={Boolean(image)}
+      processing={isProcessing}
+      onSelect={({ image, file }) => {
+        URL.revokeObjectURL(image.src);
+        void loadImage(file);
+      }}
+      undo={undo}
+      redo={redo}
+      sidebar={<ToolSidebar />}
+      toolbar={<MobileToolbar />}
+    >
+      <CanvasWorkspace />
+    </EditorFrame>
+  );
 }

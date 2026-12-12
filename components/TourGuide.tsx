@@ -29,7 +29,7 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
     {
         id: "welcome",
-        title: "Welcome to Text Behind Image! 🎨",
+        title: "Text Behind Image",
         description: "Create stunning designs where text appears behind your subject. This quick tour will show you how to use all the features.",
         icon: <Sparkles className="w-6 h-6" />,
         position: "center",
@@ -75,7 +75,7 @@ const TOUR_STEPS: TourStep[] = [
     {
         id: "export",
         title: "Step 6: Export Your Design",
-        description: "When you're happy with your design, go to Settings and click 'Download PNG' to save a high-quality image.",
+        description: "When you're happy with your design, go to Export and click 'Download PNG' to save a high-quality image.",
         icon: <Download className="w-6 h-6" />,
         position: "left",
         highlight: "settings-tab",
@@ -89,7 +89,6 @@ const TOUR_STEPS: TourStep[] = [
     },
 ];
 
-const TOUR_STORAGE_KEY = "text-behind-image-tour-completed";
 
 export function TourGuide() {
     const [isOpen, setIsOpen] = useState(false);
@@ -104,17 +103,6 @@ export function TourGuide() {
     // Define handleClose first since it's used by other callbacks
     const handleClose = useCallback(() => {
         setIsOpen(false);
-        localStorage.setItem(TOUR_STORAGE_KEY, "true");
-    }, []);
-
-    // Check if user has seen the tour
-    useEffect(() => {
-        const seen = localStorage.getItem(TOUR_STORAGE_KEY);
-        if (!seen) {
-            // Small delay to let the page render first
-            const timer = setTimeout(() => setIsOpen(true), 1000);
-            return () => clearTimeout(timer);
-        }
     }, []);
 
     const handleNext = useCallback(() => {
@@ -158,10 +146,7 @@ export function TourGuide() {
         return (
             <button
                 onClick={startTour}
-                className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2 rounded-full shadow-lg transition-all hover:scale-105 ${isDark
-                    ? "bg-violet-600 hover:bg-violet-700 text-white"
-                    : "bg-violet-500 hover:bg-violet-600 text-white"
-                    }`}
+                className="flex items-center gap-2 text-sm font-medium"
             >
                 <Sparkles className="w-4 h-4" />
                 <span className="text-sm font-medium">Take a Tour</span>
@@ -204,9 +189,9 @@ export function TourGuide() {
                         <div
                             key={idx}
                             className={`h-1 rounded-full transition-all ${idx === currentStep
-                                ? "w-6 bg-violet-500"
+                                ? "w-6 bg-orange-500"
                                 : idx < currentStep
-                                    ? "w-2 bg-violet-500/50"
+                                    ? "w-2 bg-orange-500/50"
                                     : `w-2 ${isDark ? "bg-zinc-700" : "bg-zinc-200"}`
                                 }`}
                         />
@@ -214,7 +199,7 @@ export function TourGuide() {
                 </div>
 
                 {/* Icon */}
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center mb-4 shadow-lg shadow-violet-500/25">
+                <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center mb-4 shadow-lg shadow-orange-500/25">
                     <div className="text-white">{step.icon}</div>
                 </div>
 
@@ -250,7 +235,7 @@ export function TourGuide() {
                         <Button
                             onClick={handleNext}
                             size="sm"
-                            className="rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700"
+                            className="rounded-lg bg-primary text-white hover:brightness-95"
                         >
                             {isLastStep ? (
                                 <>
@@ -268,7 +253,7 @@ export function TourGuide() {
                 </div>
 
                 {/* Step counter */}
-                <div className={`text-center text-xs mt-4 ${isDark ? "text-zinc-600" : "text-zinc-400"}`}>
+                <div className={`text-center text-xs mt-4 ${isDark ? "text-zinc-600" : "text-zinc-600"}`}>
                     {currentStep + 1} of {TOUR_STEPS.length}
                 </div>
             </div>

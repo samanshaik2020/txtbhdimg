@@ -72,10 +72,8 @@ interface EditorState {
   historyIndex: number;
 
   // Actions - Images
-  setImage: (url: string | null) => void;
-  setForegroundImage: (url: string | null) => void;
+  loadImage: (file: File) => Promise<void>;
   setImageOpacity: (opacity: number) => void;
-  setIsProcessing: (processing: boolean) => void;
   setCanvasDimensions: (width: number, height: number) => void;
   setCanvasPreset: (preset: CanvasPreset) => void;
   setBackgroundVisible: (visible: boolean) => void;
@@ -131,6 +129,11 @@ const defaultTextElement: Omit<TextElement, "id"> = {
 
 const MAX_HISTORY = 50;
 
+function releaseImageUrls({ image, foregroundImage }: EditorState) {
+  if (image) URL.revokeObjectURL(image);
+  if (foregroundImage) URL.revokeObjectURL(foregroundImage);
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   // Initial state
   image: null,
@@ -148,10 +151,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   historyIndex: -1,
 
   // Image actions
-  setImage: (url) => set({ image: url }),
-  setForegroundImage: (url) => set({ foregroundImage: url }),
+  loadImage: async (file) => {
+    const image = URL.createObjectURL(file);
+    releaseImageUrls(get());
+    set({ image, foregroundImage: null, isProcessing: true });
+    try {
+      const { removeBackground } = await import("@imgly/background-removal");
+      const foreground = await removeBackground(file);
+      // A newer upload or reset can finish while the model is running.
+      if (get().image === image) {
+        set({ foregroundImage: URL.createObjectURL(foreground) });
+      }
+    } catch (error) {
+      console.error("Background removal failed:", error);
+    } finally {
+      if (get().image === image) set({ isProcessing: false });
+    }
+  },
   setImageOpacity: (opacity) => set({ imageOpacity: opacity }),
-  setIsProcessing: (processing) => set({ isProcessing: processing }),
   setCanvasDimensions: (width, height) => set({ canvasWidth: width, canvasHeight: height }),
   setCanvasPreset: (preset) => {
     const presetConfig = CANVAS_PRESETS[preset];
@@ -282,7 +299,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   // Reset
-  reset: () =>
+  reset: () => {
+    releaseImageUrls(get());
     set({
       image: null,
       foregroundImage: null,
@@ -294,5 +312,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       selectedTextId: null,
       history: [],
       historyIndex: -1,
-    }),
+    });
+  },
 }));

@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useEffect, useState, useCallback } from "react";
-import { Stage, Layer, Text, Transformer, Rect, Line, Group } from "react-konva";
+import { Stage, Layer, Text, Transformer, Rect, Line } from "react-konva";
 import type { Stage as StageType } from "konva/lib/Stage";
 import type { Text as TextType } from "konva/lib/shapes/Text";
 import type { Transformer as TransformerType } from "konva/lib/shapes/Transformer";
-import { useTextInsideStore, type TextInsideElement } from "@/lib/text-inside-store";
+import { useTextInsideStore } from "@/lib/text-inside-store";
 import { useTheme } from "@/components/ThemeProvider";
 import { URLImage } from "./URLImage";
 
@@ -46,16 +46,11 @@ export function TextInsideCanvas() {
 
     // Load fill pattern image
     useEffect(() => {
-        if (fillImage) {
-            const img = new window.Image();
-            img.crossOrigin = "anonymous";
-            img.src = fillImage;
-            img.onload = () => {
-                setFillPattern(img);
-            };
-        } else {
-            setFillPattern(null);
-        }
+        if (!fillImage) return;
+        const img = new window.Image();
+        img.onload = () => setFillPattern(img);
+        img.src = fillImage;
+        return () => { img.onload = null; };
     }, [fillImage]);
 
     // Calculate responsive stage size
@@ -242,8 +237,8 @@ export function TextInsideCanvas() {
         (window as unknown as { exportCanvas: () => void }).exportCanvas = exportCanvas;
     }, [exportCanvas]);
 
-    const checkerColor1 = isDark ? "#1a1a1a" : "#f0f0f0";
-    const checkerColor2 = isDark ? "#252525" : "#e0e0e0";
+    const checkerColor1 = isDark ? "#1a1a1a" : "#faf9f7";
+    const checkerColor2 = isDark ? "#252525" : "#eeedea";
 
     return (
         <div
@@ -309,8 +304,8 @@ export function TextInsideCanvas() {
                             fontSize={text.fontSize}
                             fontFamily={text.fontFamily}
                             fontStyle={`${text.fontStyle}${text.fontWeight >= 600 ? " bold" : ""}`}
-                            fill={text.useImageFill && fillPattern ? undefined : text.fill}
-                            fillPatternImage={text.useImageFill ? fillPattern || undefined : undefined}
+                            fill={text.useImageFill && fillImage && fillPattern ? undefined : text.fill}
+                            fillPatternImage={text.useImageFill && fillImage ? fillPattern || undefined : undefined}
                             fillPatternRepeat="no-repeat"
                             fillPatternScale={{ x: 0.5, y: 0.5 }}
                             align={text.align}
@@ -354,7 +349,7 @@ export function TextInsideCanvas() {
                     {guides.x !== null && (
                         <Line
                             points={[guides.x, imageY, guides.x, imageY + effectiveHeight]}
-                            stroke="#8b5cf6"
+                            stroke="#f04a19"
                             strokeWidth={1}
                             dash={[4, 4]}
                         />
@@ -362,7 +357,7 @@ export function TextInsideCanvas() {
                     {guides.y !== null && (
                         <Line
                             points={[imageX, guides.y, imageX + effectiveWidth, guides.y]}
-                            stroke="#8b5cf6"
+                            stroke="#f04a19"
                             strokeWidth={1}
                             dash={[4, 4]}
                         />
@@ -371,9 +366,9 @@ export function TextInsideCanvas() {
                     {/* Transformer */}
                     <Transformer
                         ref={transformerRef}
-                        borderStroke="#8b5cf6"
+                        borderStroke="#f04a19"
                         borderStrokeWidth={2}
-                        anchorStroke="#8b5cf6"
+                        anchorStroke="#f04a19"
                         anchorFill="#ffffff"
                         anchorSize={10}
                         anchorCornerRadius={5}
@@ -393,37 +388,6 @@ export function TextInsideCanvas() {
                     />
                 </Layer>
             </Stage>
-
-            {/* Empty state */}
-            {!backgroundImage && !backgroundColor && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className={`text-center max-w-xs px-8 py-10 rounded-3xl ${isDark ? "bg-zinc-900/80" : "bg-white/80"
-                        } backdrop-blur-sm`}>
-                        <div className={`w-20 h-20 rounded-2xl mx-auto mb-5 flex items-center justify-center ${isDark ? "bg-zinc-800" : "bg-zinc-100"
-                            }`}>
-                            <svg
-                                className={`h-10 w-10 ${isDark ? "text-zinc-600" : "text-zinc-400"}`}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                            </svg>
-                        </div>
-                        <p className={`text-lg font-semibold mb-2 ${isDark ? "text-white" : "text-zinc-900"}`}>
-                            Set a background
-                        </p>
-                        <p className={`text-sm ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>
-                            Upload an image or choose a color
-                        </p>
-                    </div>
-                </div>
-            )}
 
             {/* Keyboard hints */}
             <div className={`absolute bottom-4 left-4 text-xs hidden md:block ${isDark ? "text-zinc-600" : "text-zinc-400"

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
-import { removeBackground } from "@imgly/background-removal";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { useEditorStore, type TextElement, CANVAS_PRESETS, type CanvasPreset } from "@/lib/store";
 import { useTheme } from "@/components/ThemeProvider";
 import { FONTS, getFontWeights } from "@/lib/fonts";
@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { BrandMark } from "@/components/BrandMark";
 import {
     ImageIcon,
     Type,
@@ -23,8 +22,6 @@ import {
     AlignLeft,
     AlignCenter,
     AlignRight,
-    Sun,
-    Moon,
     Upload,
 
     Eye,
@@ -41,7 +38,7 @@ export function ToolSidebar() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [activeTab, setActiveTab] = useState("image");
     const [showEffects, setShowEffects] = useState(false);
-    const { theme, toggleTheme } = useTheme();
+    const { theme } = useTheme();
 
     const {
         image,
@@ -53,9 +50,7 @@ export function ToolSidebar() {
         backgroundVisible,
         foregroundVisible,
         canvasPreset,
-        setImage,
-        setForegroundImage,
-        setIsProcessing,
+        loadImage,
         setImageOpacity,
         setBackgroundVisible,
         setForegroundVisible,
@@ -75,33 +70,11 @@ export function ToolSidebar() {
     const selectedText = texts.find((t) => t.id === selectedTextId);
     const availableWeights = selectedText ? getFontWeights(selectedText.fontFamily) : [400, 700];
 
-    // Handle image upload
-    const handleImageUpload = useCallback(
-        async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-
-            const imageUrl = URL.createObjectURL(file);
-            setImage(imageUrl);
-            setIsProcessing(true);
-
-            try {
-                const blob = await removeBackground(file, {
-                    progress: (key, current, total) => {
-                        console.log(`Processing ${key}: ${Math.round((current / total) * 100)}%`);
-                    },
-                });
-
-                const foregroundUrl = URL.createObjectURL(blob);
-                setForegroundImage(foregroundUrl);
-            } catch (error) {
-                console.error("Background removal failed:", error);
-            } finally {
-                setIsProcessing(false);
-            }
-        },
-        [setImage, setForegroundImage, setIsProcessing]
-    );
+    const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) void loadImage(file);
+        event.target.value = "";
+    };
 
     const handleExport = () => {
         const exportFn = (window as unknown as { exportCanvas?: () => void }).exportCanvas;
@@ -124,32 +97,28 @@ export function ToolSidebar() {
     // Common styles
     const cardStyle = isDark
         ? "bg-zinc-900/50 border border-zinc-800 rounded-xl"
-        : "bg-zinc-50 border border-zinc-200 rounded-xl";
-    const labelStyle = `text-[10px] font-semibold uppercase tracking-wider ${isDark ? "text-zinc-500" : "text-zinc-400"}`;
+        : "bg-[#faf9f7] border border-black/5 rounded-2xl";
+    const labelStyle = `text-xs font-semibold tracking-tight ${isDark ? "text-zinc-500" : "text-zinc-600"}`;
     const inputStyle = `h-9 rounded-lg text-sm ${isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-zinc-200"}`;
 
     return (
-        <div className={`w-[380px] h-full hidden md:flex flex-col border-r transition-colors duration-200 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-zinc-200"
+        <div className={`w-[360px] xl:w-[380px] shrink-0 h-full hidden md:flex flex-col border-r transition-colors duration-200 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-zinc-200"
             }`}>
             {/* Header */}
             <div className={`px-4 py-3 border-b flex items-center justify-between ${isDark ? "border-zinc-800" : "border-zinc-200"}`}>
                 <div className="flex items-center gap-2.5">
-                    <BrandMark className="h-8 w-8 rounded-lg" />
                     <div>
-                        <h1 className={`text-sm font-semibold ${isDark ? "text-white" : "text-zinc-900"}`}>
+                        <h1 className={`text-xl tracking-tight font-semibold ${isDark ? "text-white" : "text-zinc-900"}`}>
                             Text Behind Image
                         </h1>
                     </div>
                 </div>
                 <div className="flex items-center gap-1">
-                    <Button size="icon" variant="ghost" onClick={undo} className="w-7 h-7 rounded-lg">
+                    <Button size="icon" variant="ghost" aria-label="Undo" onClick={undo} className="w-7 h-7 rounded-lg">
                         <Undo2 className="w-3.5 h-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={redo} className="w-7 h-7 rounded-lg">
+                    <Button size="icon" variant="ghost" aria-label="Redo" onClick={redo} className="w-7 h-7 rounded-lg">
                         <Redo2 className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={toggleTheme} className="w-7 h-7 rounded-lg">
-                        {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                     </Button>
                 </div>
             </div>
@@ -162,7 +131,7 @@ export function ToolSidebar() {
                             { value: "image", icon: ImageIcon, label: "Image" },
                             { value: "text", icon: Type, label: "Text" },
                             { value: "layers", icon: Layers, label: "Layers" },
-                            { value: "settings", icon: Sliders, label: "Adjust" },
+                            { value: "settings", icon: Sliders, label: "Export" },
                         ].map(({ value, icon: Icon, label }) => (
                             <TabsTrigger
                                 key={value}
@@ -186,7 +155,7 @@ export function ToolSidebar() {
                     {/* Canvas Preset */}
                     <div className={`${cardStyle} p-3`}>
                         <div className="flex items-center gap-2 mb-2">
-                            <Monitor className="w-3.5 h-3.5 text-violet-500" />
+                            <Monitor className="w-3.5 h-3.5 text-[#dd4214]" />
                             <span className={labelStyle}>Canvas Size</span>
                         </div>
                         <select
@@ -205,12 +174,12 @@ export function ToolSidebar() {
                     {!image ? (
                         <div
                             onClick={() => fileInputRef.current?.click()}
-                            className={`group border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-violet-500/50 hover:bg-violet-500/5" : "border-zinc-300 hover:border-violet-500/50 hover:bg-violet-50"
+                            className={`group border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-orange-500/50 hover:bg-orange-500/5" : "border-zinc-300 hover:border-orange-500/50 hover:bg-orange-50"
                                 }`}
                         >
-                            <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${isDark ? "bg-zinc-900 group-hover:bg-violet-500/20" : "bg-zinc-100 group-hover:bg-violet-100"
+                            <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${isDark ? "bg-zinc-900 group-hover:bg-orange-500/20" : "bg-zinc-100 group-hover:bg-orange-100"
                                 }`}>
-                                <Upload className={`w-6 h-6 ${isDark ? "text-zinc-500 group-hover:text-violet-400" : "text-zinc-400 group-hover:text-violet-500"}`} />
+                                <Upload className={`w-6 h-6 ${isDark ? "text-zinc-500 group-hover:text-orange-400" : "text-zinc-400 group-hover:text-[#dd4214]"}`} />
                             </div>
                             <p className={`text-sm font-medium mb-1 ${isDark ? "text-white" : "text-zinc-900"}`}>Upload your image</p>
                             <p className={`text-xs ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>PNG, JPG, WEBP</p>
@@ -218,11 +187,11 @@ export function ToolSidebar() {
                     ) : (
                         <div className="space-y-3">
                             <div className={`relative aspect-video rounded-lg overflow-hidden ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
-                                <img src={image} alt="Preview" className="w-full h-full object-cover" />
+                                <Image src={image} alt="Preview" fill unoptimized className="object-cover" />
                                 {isProcessing && (
                                     <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center">
                                         <div className="text-center">
-                                            <Loader2 className="w-8 h-8 text-violet-500 animate-spin mx-auto" />
+                                            <Loader2 className="w-8 h-8 text-[#dd4214] animate-spin mx-auto" />
                                             <p className="text-xs text-white mt-2">AI Processing...</p>
                                         </div>
                                     </div>
@@ -247,7 +216,7 @@ export function ToolSidebar() {
 
                 {/* Text Tab */}
                 <TabsContent value="text" className="flex-1 p-3 space-y-3 overflow-y-auto mt-0">
-                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-xs font-medium" disabled={!image}>
+                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium" disabled={!image}>
                         <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Text Layer
                     </Button>
 
@@ -302,7 +271,7 @@ export function ToolSidebar() {
                                         <button
                                             key={color}
                                             onClick={() => updateTextProperty("fill", color)}
-                                            className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${selectedText.fill === color ? "ring-2 ring-violet-500 ring-offset-1" : ""}`}
+                                            className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${selectedText.fill === color ? "ring-2 ring-orange-500 ring-offset-1" : ""}`}
                                             style={{ backgroundColor: color, border: color === "#ffffff" ? "1px solid #e4e4e7" : "none" }}
                                         />
                                     ))}
@@ -333,14 +302,14 @@ export function ToolSidebar() {
                                 <div>
                                     <div className="flex justify-between items-center">
                                         <label className={labelStyle}>Spacing</label>
-                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>{selectedText.letterSpacing}</span>
+                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>{selectedText.letterSpacing}</span>
                                     </div>
                                     <Slider value={[selectedText.letterSpacing]} onValueChange={([v]) => updateTextProperty("letterSpacing", v)} min={-10} max={50} step={1} className="mt-1" />
                                 </div>
                                 <div>
                                     <div className="flex justify-between items-center">
                                         <label className={labelStyle}>Line Height</label>
-                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>{selectedText.lineHeight.toFixed(1)}</span>
+                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>{selectedText.lineHeight.toFixed(1)}</span>
                                     </div>
                                     <Slider value={[selectedText.lineHeight * 10]} onValueChange={([v]) => updateTextProperty("lineHeight", v / 10)} min={5} max={30} step={1} className="mt-1" />
                                 </div>
@@ -358,7 +327,7 @@ export function ToolSidebar() {
                                     <div className={`p-2.5 rounded-lg ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
                                         <div className="flex items-center justify-between mb-2">
                                             <span className={`text-xs font-medium ${isDark ? "text-white" : "text-zinc-900"}`}>Shadow</span>
-                                            <button onClick={() => updateTextProperty("shadowEnabled", !selectedText.shadowEnabled)} className={`w-8 h-4 rounded-full transition-colors ${selectedText.shadowEnabled ? "bg-violet-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}>
+                                            <button onClick={() => updateTextProperty("shadowEnabled", !selectedText.shadowEnabled)} className={`w-8 h-4 rounded-full transition-colors ${selectedText.shadowEnabled ? "bg-orange-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}>
                                                 <div className={`w-3 h-3 rounded-full bg-white transition-transform ${selectedText.shadowEnabled ? "translate-x-4" : "translate-x-0.5"}`} />
                                             </button>
                                         </div>
@@ -388,7 +357,7 @@ export function ToolSidebar() {
                                     <div className={`p-2.5 rounded-lg ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
                                         <div className="flex items-center justify-between mb-2">
                                             <span className={`text-xs font-medium ${isDark ? "text-white" : "text-zinc-900"}`}>Stroke</span>
-                                            <button onClick={() => updateTextProperty("strokeEnabled", !selectedText.strokeEnabled)} className={`w-8 h-4 rounded-full transition-colors ${selectedText.strokeEnabled ? "bg-violet-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}>
+                                            <button onClick={() => updateTextProperty("strokeEnabled", !selectedText.strokeEnabled)} className={`w-8 h-4 rounded-full transition-colors ${selectedText.strokeEnabled ? "bg-orange-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}>
                                                 <div className={`w-3 h-3 rounded-full bg-white transition-transform ${selectedText.strokeEnabled ? "translate-x-4" : "translate-x-0.5"}`} />
                                             </button>
                                         </div>
@@ -407,7 +376,7 @@ export function ToolSidebar() {
                     )}
 
                     {texts.length === 0 && image && (
-                        <div className={`text-center py-6 ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>
+                        <div className={`text-center py-6 ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>
                             <Type className="w-8 h-8 mx-auto mb-2 opacity-30" />
                             <p className="text-xs">No text layers yet</p>
                         </div>
@@ -423,8 +392,8 @@ export function ToolSidebar() {
                         <button onClick={() => setForegroundVisible(!foregroundVisible)} className="w-5 h-5 flex items-center justify-center">
                             {foregroundVisible ? <Eye className="w-3.5 h-3.5 text-emerald-500" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-500" />}
                         </button>
-                        <div className="w-6 h-6 rounded bg-gradient-to-br from-violet-500/30 to-fuchsia-500/30 flex items-center justify-center">
-                            <span className="text-[10px] font-bold text-violet-400">FG</span>
+                        <div className="w-6 h-6 rounded bg-orange-500/15 flex items-center justify-center">
+                            <span className="text-[10px] font-bold text-orange-400">FG</span>
                         </div>
                         <span className={`text-xs flex-1 ${isDark ? "text-white" : "text-zinc-900"}`}>Foreground (Subject)</span>
                     </div>
@@ -435,7 +404,7 @@ export function ToolSidebar() {
                             key={text.id}
                             onClick={() => setSelectedTextId(text.id)}
                             className={`flex items-center gap-2 p-2.5 rounded-lg cursor-pointer transition-all ${text.id === selectedTextId
-                                ? isDark ? "bg-violet-500/20 ring-1 ring-violet-500/50" : "bg-violet-50 ring-1 ring-violet-500/50"
+                                ? isDark ? "bg-orange-500/20 ring-1 ring-orange-500/50" : "bg-orange-50 ring-1 ring-orange-500/50"
                                 : isDark ? "bg-zinc-900 hover:bg-zinc-800" : "bg-zinc-50 hover:bg-zinc-100"
                                 }`}
                         >
@@ -447,7 +416,7 @@ export function ToolSidebar() {
                             </div>
                             <span className={`text-xs flex-1 truncate ${isDark ? "text-white" : "text-zinc-900"}`}>{text.content || "Text"}</span>
                             <div className="flex gap-1">
-                                <button onClick={(e) => { e.stopPropagation(); duplicateText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-violet-500">
+                                <button onClick={(e) => { e.stopPropagation(); duplicateText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-[#dd4214]">
                                     <Copy className="w-3 h-3" />
                                 </button>
                                 <button onClick={(e) => { e.stopPropagation(); deleteText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-red-500">
@@ -474,9 +443,9 @@ export function ToolSidebar() {
                     {/* Subject Opacity */}
                     <div className={`${cardStyle} p-3`}>
                         <div className="flex items-center gap-2 mb-2">
-                            <Layers className="w-3.5 h-3.5 text-violet-500" />
+                            <Layers className="w-3.5 h-3.5 text-[#dd4214]" />
                             <span className={labelStyle}>Subject Opacity</span>
-                            <span className={`ml-auto text-xs ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>{Math.round(imageOpacity * 100)}%</span>
+                            <span className={`ml-auto text-xs ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>{Math.round(imageOpacity * 100)}%</span>
                         </div>
                         <Slider value={[imageOpacity * 100]} onValueChange={([v]) => setImageOpacity(v / 100)} min={0} max={100} step={1} />
                     </div>
@@ -487,7 +456,7 @@ export function ToolSidebar() {
                             <Download className="w-3.5 h-3.5 text-emerald-500" />
                             <span className={labelStyle}>Export</span>
                         </div>
-                        <Button onClick={handleExport} disabled={!image} className="w-full h-9 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-xs font-medium">
+                        <Button onClick={handleExport} disabled={!image} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium">
                             <Download className="w-3.5 h-3.5 mr-1.5" /> Download PNG (2x)
                         </Button>
                     </div>

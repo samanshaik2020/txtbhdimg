@@ -1,7 +1,7 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState, useCallback } from "react";
-import { removeBackground } from "@imgly/background-removal";
 import { useTextInsideStore, type TextInsideElement, CANVAS_PRESETS, type CanvasPreset } from "@/lib/text-inside-store";
 import { useTheme } from "@/components/ThemeProvider";
 import { FONTS, getFontWeights } from "@/lib/fonts";
@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { BrandMark } from "@/components/BrandMark";
 import {
     ImageIcon,
     Type,
@@ -19,12 +18,9 @@ import {
     Trash2,
     Download,
     RotateCcw,
-    Loader2,
     AlignLeft,
     AlignCenter,
     AlignRight,
-    Sun,
-    Moon,
     Upload,
     Eye,
     EyeOff,
@@ -32,21 +28,19 @@ import {
     Undo2,
     Redo2,
     Monitor,
-    Image,
+    Image as PhotoIcon,
 } from "lucide-react";
 
 export function TextInsideSidebar() {
     const bgInputRef = useRef<HTMLInputElement>(null);
     const fillInputRef = useRef<HTMLInputElement>(null);
     const [activeTab, setActiveTab] = useState("image");
-    const { theme, toggleTheme } = useTheme();
+    const { theme } = useTheme();
 
     const {
         backgroundImage,
         backgroundColor,
         fillImage,
-        foregroundImage,
-        isProcessing,
         texts,
         selectedTextId,
         backgroundVisible,
@@ -55,9 +49,7 @@ export function TextInsideSidebar() {
         setBackgroundImage,
         setBackgroundColor,
         setFillImage,
-        setForegroundImage,
-        setIsProcessing,
-        setBackgroundVisible,
+                setBackgroundVisible,
         setForegroundVisible,
         setCanvasPreset,
         addText,
@@ -110,32 +102,28 @@ export function TextInsideSidebar() {
 
     const cardStyle = isDark
         ? "bg-zinc-900/50 border border-zinc-800 rounded-xl"
-        : "bg-zinc-50 border border-zinc-200 rounded-xl";
-    const labelStyle = `text-[10px] font-semibold uppercase tracking-wider ${isDark ? "text-zinc-500" : "text-zinc-400"}`;
+        : "bg-[#faf9f7] border border-black/5 rounded-2xl";
+    const labelStyle = `text-xs font-semibold tracking-tight ${isDark ? "text-zinc-500" : "text-zinc-600"}`;
     const inputStyle = `h-9 rounded-lg text-sm ${isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-zinc-200"}`;
 
     return (
-        <div className={`w-[380px] h-full hidden md:flex flex-col border-r transition-colors duration-200 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-zinc-200"
+        <div className={`w-[360px] xl:w-[380px] shrink-0 h-full hidden md:flex flex-col border-r transition-colors duration-200 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-zinc-200"
             }`}>
             {/* Header */}
             <div className={`px-4 py-3 border-b flex items-center justify-between ${isDark ? "border-zinc-800" : "border-zinc-200"}`}>
                 <div className="flex items-center gap-2.5">
-                    <BrandMark className="h-8 w-8 rounded-lg" />
                     <div>
-                        <h1 className={`text-sm font-semibold ${isDark ? "text-white" : "text-zinc-900"}`}>
+                        <h1 className={`text-xl tracking-tight font-semibold ${isDark ? "text-white" : "text-zinc-900"}`}>
                             Text Inside Image
                         </h1>
                     </div>
                 </div>
                 <div className="flex items-center gap-1">
-                    <Button size="icon" variant="ghost" onClick={undo} className="w-7 h-7 rounded-lg">
+                    <Button size="icon" variant="ghost" aria-label="Undo" onClick={undo} className="w-7 h-7 rounded-lg">
                         <Undo2 className="w-3.5 h-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={redo} className="w-7 h-7 rounded-lg">
+                    <Button size="icon" variant="ghost" aria-label="Redo" onClick={redo} className="w-7 h-7 rounded-lg">
                         <Redo2 className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={toggleTheme} className="w-7 h-7 rounded-lg">
-                        {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                     </Button>
                 </div>
             </div>
@@ -173,7 +161,7 @@ export function TextInsideSidebar() {
                     {/* Canvas Preset */}
                     <div className={`${cardStyle} p-3`}>
                         <div className="flex items-center gap-2 mb-2">
-                            <Monitor className="w-3.5 h-3.5 text-fuchsia-500" />
+                            <Monitor className="w-3.5 h-3.5 text-[#dd4214]" />
                             <span className={labelStyle}>Canvas Size</span>
                         </div>
                         <select
@@ -192,22 +180,22 @@ export function TextInsideSidebar() {
                     {/* Background Image */}
                     <div className={`${cardStyle} p-3`}>
                         <div className="flex items-center gap-2 mb-2">
-                            <ImageIcon className="w-3.5 h-3.5 text-fuchsia-500" />
+                            <ImageIcon className="w-3.5 h-3.5 text-[#dd4214]" />
                             <span className={labelStyle}>Background Image</span>
                         </div>
                         {!backgroundImage ? (
                             <div
                                 onClick={() => bgInputRef.current?.click()}
-                                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-fuchsia-500/50" : "border-zinc-300 hover:border-fuchsia-500/50"
+                                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-orange-500/50" : "border-zinc-300 hover:border-orange-500/50"
                                     }`}
                             >
-                                <Upload className={`w-8 h-8 mx-auto mb-2 ${isDark ? "text-zinc-600" : "text-zinc-400"}`} />
+                                <Upload className={`w-8 h-8 mx-auto mb-2 ${isDark ? "text-zinc-600" : "text-zinc-600"}`} />
                                 <p className={`text-xs ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>Upload background</p>
                             </div>
                         ) : (
                             <div className="space-y-2">
                                 <div className={`relative aspect-video rounded-lg overflow-hidden ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
-                                    <img src={backgroundImage} alt="Background" className="w-full h-full object-cover" />
+                                    <Image width={320} height={180} unoptimized src={backgroundImage} alt="Background" className="w-full h-full object-cover" />
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} className="w-full h-8 text-xs">
                                     <ImageIcon className="w-3 h-3 mr-1" /> Replace
@@ -227,7 +215,7 @@ export function TextInsideSidebar() {
                                 <button
                                     key={color}
                                     onClick={() => setBackgroundColor(color)}
-                                    className={`w-7 h-7 rounded-lg transition-transform hover:scale-110 ${backgroundColor === color ? "ring-2 ring-fuchsia-500 ring-offset-1" : ""}`}
+                                    className={`w-7 h-7 rounded-lg transition-transform hover:scale-110 ${backgroundColor === color ? "ring-2 ring-orange-500 ring-offset-1" : ""}`}
                                     style={{ backgroundColor: color, border: color === "#ffffff" || color === "#f8f9fa" || color === "#e9ecef" ? "1px solid #e4e4e7" : "none" }}
                                 />
                             ))}
@@ -244,25 +232,25 @@ export function TextInsideSidebar() {
                     {/* Fill Image (for text) */}
                     <div className={`${cardStyle} p-3`}>
                         <div className="flex items-center gap-2 mb-2">
-                            <Image className="w-3.5 h-3.5 text-pink-500" />
+                            <PhotoIcon className="w-3.5 h-3.5 text-[#dd4214]" />
                             <span className={labelStyle}>Text Fill Image</span>
                         </div>
                         {!fillImage ? (
                             <div
                                 onClick={() => fillInputRef.current?.click()}
-                                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-pink-500/50" : "border-zinc-300 hover:border-pink-500/50"
+                                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all ${isDark ? "border-zinc-800 hover:border-orange-500/50" : "border-zinc-300 hover:border-orange-500/50"
                                     }`}
                             >
-                                <Upload className={`w-8 h-8 mx-auto mb-2 ${isDark ? "text-zinc-600" : "text-zinc-400"}`} />
+                                <Upload className={`w-8 h-8 mx-auto mb-2 ${isDark ? "text-zinc-600" : "text-zinc-600"}`} />
                                 <p className={`text-xs ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>Upload image for text fill</p>
                             </div>
                         ) : (
                             <div className="space-y-2">
                                 <div className={`relative aspect-video rounded-lg overflow-hidden ${isDark ? "bg-zinc-900" : "bg-zinc-100"}`}>
-                                    <img src={fillImage} alt="Fill" className="w-full h-full object-cover" />
+                                    <Image width={320} height={180} unoptimized src={fillImage} alt="Fill" className="w-full h-full object-cover" />
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => fillInputRef.current?.click()} className="w-full h-8 text-xs">
-                                    <Image className="w-3 h-3 mr-1" /> Replace Fill
+                                    <PhotoIcon className="w-3 h-3 mr-1" /> Replace Fill
                                 </Button>
                             </div>
                         )}
@@ -271,7 +259,7 @@ export function TextInsideSidebar() {
 
                 {/* Text Tab */}
                 <TabsContent value="text" className="flex-1 p-3 space-y-3 overflow-y-auto mt-0">
-                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-700 hover:to-pink-700 text-xs font-medium" disabled={!backgroundImage}>
+                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium" disabled={!backgroundImage}>
                         <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Text Layer
                     </Button>
 
@@ -297,7 +285,7 @@ export function TextInsideSidebar() {
                                     <label className={labelStyle}>Size (px)</label>
                                     <div className="relative mt-1">
                                         <Input type="number" value={selectedText.fontSize} onChange={(e) => updateTextProperty("fontSize", Number(e.target.value))} className={`${inputStyle} pr-8`} min={12} max={2000} />
-                                        <span className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>px</span>
+                                        <span className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>px</span>
                                     </div>
                                 </div>
                             </div>
@@ -327,7 +315,7 @@ export function TextInsideSidebar() {
                                     <span className={`text-xs font-medium ${isDark ? "text-white" : "text-zinc-900"}`}>Use Image Fill</span>
                                     <button
                                         onClick={() => updateTextProperty("useImageFill", !selectedText.useImageFill)}
-                                        className={`w-8 h-4 rounded-full transition-colors ${selectedText.useImageFill ? "bg-fuchsia-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}
+                                        className={`w-8 h-4 rounded-full transition-colors ${selectedText.useImageFill ? "bg-orange-500" : isDark ? "bg-zinc-700" : "bg-zinc-300"}`}
                                     >
                                         <div className={`w-3 h-3 rounded-full bg-white transition-transform ${selectedText.useImageFill ? "translate-x-4" : "translate-x-0.5"}`} />
                                     </button>
@@ -343,7 +331,7 @@ export function TextInsideSidebar() {
                                             <button
                                                 key={color}
                                                 onClick={() => updateTextProperty("fill", color)}
-                                                className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${selectedText.fill === color ? "ring-2 ring-fuchsia-500 ring-offset-1" : ""}`}
+                                                className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${selectedText.fill === color ? "ring-2 ring-orange-500 ring-offset-1" : ""}`}
                                                 style={{ backgroundColor: color, border: color === "#ffffff" ? "1px solid #e4e4e7" : "none" }}
                                             />
                                         ))}
@@ -369,14 +357,14 @@ export function TextInsideSidebar() {
                                 <div>
                                     <div className="flex justify-between items-center">
                                         <label className={labelStyle}>Spacing</label>
-                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>{selectedText.letterSpacing}</span>
+                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>{selectedText.letterSpacing}</span>
                                     </div>
                                     <Slider value={[selectedText.letterSpacing]} onValueChange={([v]) => updateTextProperty("letterSpacing", v)} min={-10} max={50} step={1} className="mt-1" />
                                 </div>
                                 <div>
                                     <div className="flex justify-between items-center">
                                         <label className={labelStyle}>Line Height</label>
-                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>{selectedText.lineHeight.toFixed(1)}</span>
+                                        <span className={`text-[10px] ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>{selectedText.lineHeight.toFixed(1)}</span>
                                     </div>
                                     <Slider value={[selectedText.lineHeight * 10]} onValueChange={([v]) => updateTextProperty("lineHeight", v / 10)} min={5} max={30} step={1} className="mt-1" />
                                 </div>
@@ -385,7 +373,7 @@ export function TextInsideSidebar() {
                     )}
 
                     {texts.length === 0 && backgroundImage && (
-                        <div className={`text-center py-6 ${isDark ? "text-zinc-500" : "text-zinc-400"}`}>
+                        <div className={`text-center py-6 ${isDark ? "text-zinc-500" : "text-zinc-600"}`}>
                             <Type className="w-8 h-8 mx-auto mb-2 opacity-30" />
                             <p className="text-xs">No text layers yet</p>
                         </div>
@@ -401,8 +389,8 @@ export function TextInsideSidebar() {
                         <button onClick={() => setForegroundVisible(!foregroundVisible)} className="w-5 h-5 flex items-center justify-center">
                             {foregroundVisible ? <Eye className="w-3.5 h-3.5 text-emerald-500" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-500" />}
                         </button>
-                        <div className="w-6 h-6 rounded bg-gradient-to-br from-fuchsia-500/30 to-pink-500/30 flex items-center justify-center">
-                            <span className="text-[10px] font-bold text-fuchsia-400">FG</span>
+                        <div className="w-6 h-6 rounded bg-orange-500/15 flex items-center justify-center">
+                            <span className="text-[10px] font-bold text-orange-400">FG</span>
                         </div>
                         <span className={`text-xs flex-1 ${isDark ? "text-white" : "text-zinc-900"}`}>Foreground</span>
                     </div>
@@ -413,19 +401,19 @@ export function TextInsideSidebar() {
                             key={text.id}
                             onClick={() => setSelectedTextId(text.id)}
                             className={`flex items-center gap-2 p-2.5 rounded-lg cursor-pointer transition-all ${text.id === selectedTextId
-                                ? isDark ? "bg-fuchsia-500/20 ring-1 ring-fuchsia-500/50" : "bg-fuchsia-50 ring-1 ring-fuchsia-500/50"
+                                ? isDark ? "bg-orange-500/20 ring-1 ring-orange-500/50" : "bg-orange-50 ring-1 ring-orange-500/50"
                                 : isDark ? "bg-zinc-900 hover:bg-zinc-800" : "bg-zinc-50 hover:bg-zinc-100"
                                 }`}
                         >
                             <button onClick={(e) => { e.stopPropagation(); setTextVisible(text.id, !text.visible); }} className="w-5 h-5 flex items-center justify-center">
                                 {text.visible ? <Eye className="w-3.5 h-3.5 text-emerald-500" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-500" />}
                             </button>
-                            <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: text.useImageFill ? "#f0abfc30" : text.fill + "30" }}>
+                            <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: text.useImageFill ? "#fd804030" : text.fill + "30" }}>
                                 <Type className="w-3 h-3" style={{ color: text.useImageFill ? "#f0abfc" : text.fill }} />
                             </div>
                             <span className={`text-xs flex-1 truncate ${isDark ? "text-white" : "text-zinc-900"}`}>{text.content || "Text"}</span>
                             <div className="flex gap-1">
-                                <button onClick={(e) => { e.stopPropagation(); duplicateText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-fuchsia-500">
+                                <button onClick={(e) => { e.stopPropagation(); duplicateText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-[#dd4214]">
                                     <Copy className="w-3 h-3" />
                                 </button>
                                 <button onClick={(e) => { e.stopPropagation(); deleteText(text.id); }} className="w-5 h-5 flex items-center justify-center hover:text-red-500">
@@ -454,7 +442,7 @@ export function TextInsideSidebar() {
                             <Download className="w-3.5 h-3.5 text-emerald-500" />
                             <span className={labelStyle}>Export</span>
                         </div>
-                        <Button onClick={handleExport} disabled={!backgroundImage} className="w-full h-9 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-xs font-medium">
+                        <Button onClick={handleExport} disabled={!backgroundImage} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium">
                             <Download className="w-3.5 h-3.5 mr-1.5" /> Download PNG (2x)
                         </Button>
                     </div>

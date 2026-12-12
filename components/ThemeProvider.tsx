@@ -1,57 +1,39 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
-type Theme = "dark" | "light";
+type Theme = "light" | "dark";
 
-interface ThemeContextType {
-    theme: Theme;
-    toggleTheme: () => void;
+const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void } | null>(null);
+
+// Only a deliberate toggle should override the new light default.
+const preferenceKey = "textbehind-editor-theme";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(preferenceKey, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(preferenceKey, onChange);
+  };
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    // Always start with "dark" for consistent SSR/CSR
-    const [theme, setTheme] = useState<Theme>("dark");
-    const [mounted, setMounted] = useState(false);
+  const saved = useSyncExternalStore(subscribe, () => localStorage.getItem(preferenceKey), () => null);
+  const theme = saved === "dark" ? "dark" : "light";
 
-    // Load theme from localStorage after mount
-    useEffect(() => {
-        const savedTheme = localStorage.getItem("theme") as Theme | null;
-        if (savedTheme) {
-            setTheme(savedTheme);
-        }
-        setMounted(true);
-    }, []);
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem(preferenceKey, next);
+    window.dispatchEvent(new Event(preferenceKey));
+  }
 
-    // Apply theme class to document
-    useEffect(() => {
-        if (mounted) {
-            localStorage.setItem("theme", theme);
-            document.documentElement.classList.remove("light", "dark");
-            document.documentElement.classList.add(theme);
-        }
-    }, [theme, mounted]);
-
-    const toggleTheme = () => {
-        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-    };
-
-    // Show children immediately with default theme to avoid hydration mismatch
-    // The theme will update after mount
-    return (
-        <ThemeContext.Provider value={{ theme, toggleTheme }}>
-            {children}
-        </ThemeContext.Provider>
-    );
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
-    const context = useContext(ThemeContext);
-    if (context === undefined) {
-        throw new Error("useTheme must be used within a ThemeProvider");
-    }
-    return context;
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error("useTheme requires ThemeProvider");
+  return context;
 }
 
