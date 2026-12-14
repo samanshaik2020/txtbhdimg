@@ -6,18 +6,20 @@ import type { Stage as StageType } from "konva/lib/Stage";
 import type { Text as TextType } from "konva/lib/shapes/Text";
 import type { Transformer as TransformerType } from "konva/lib/shapes/Transformer";
 import { useEditorStore, type TextElement } from "@/lib/store";
+import { findClearPosition, readSubjectMask, type TextBounds } from "@/lib/text-placement";
 import { useTheme } from "@/components/ThemeProvider";
 import { URLImage } from "./URLImage";
 
 // Snapping threshold in pixels
 const SNAP_THRESHOLD = 8;
 
-export function CanvasWorkspace() {
+export function CanvasWorkspace({ panelHeight }: { panelHeight: number }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<StageType>(null);
     const transformerRef = useRef<TransformerType>(null);
     const [stageSize, setStageSize] = useState({ width: 800, height: 600 });
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+    const [subject, setSubject] = useState<{ src: string; mask: Uint8Array | null } | null>(null);
     const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
     const { theme } = useTheme();
 
@@ -113,8 +115,8 @@ export function CanvasWorkspace() {
     const handleImageLoad = useCallback((img: HTMLImageElement) => {
         const { width: containerWidth, height: containerHeight } = stageSize;
         const padding = 40;
-        const availableWidth = containerWidth - padding * 2;
-        const availableHeight = containerHeight - padding * 2;
+        const availableWidth = Math.max(1, containerWidth - padding * 2);
+        const availableHeight = Math.max(1, containerHeight - padding * 2);
 
         const imgRatio = img.width / img.height;
         const containerRatio = availableWidth / availableHeight;
@@ -131,6 +133,30 @@ export function CanvasWorkspace() {
         setImageSize({ width: newWidth, height: newHeight });
         setCanvasDimensions(newWidth, newHeight);
     }, [stageSize, setCanvasDimensions]);
+
+    const handleSubjectLoad = useCallback((img: HTMLImageElement) => {
+        setSubject({ src: img.src, mask: readSubjectMask(img) });
+    }, []);
+    const mask = subject?.src === foregroundImage ? subject.mask : undefined;
+
+    // A cutout can arrive after the user has typed. Measure the rendered text
+    // and only reposition layers the user hasn't moved themselves.
+    useEffect(() => {
+        const stage = stageRef.current;
+        if (!stage || !imageSize.width) return;
+        const visibleMask = foregroundVisible && imageOpacity >= 0.5 ? mask ?? null : null;
+        const earlier: TextBounds[] = [];
+        for (const text of texts) {
+            if (!text.visible) continue;
+            const node = stage.findOne<TextType>(`#${text.id}`);
+            if (!node) continue;
+            const { width, height } = node.getClientRect({ skipShadow: true, skipStroke: true });
+            const box = { x: text.x, y: text.y, width, height };
+            const position = text.autoPosition && findClearPosition(visibleMask, imageSize, box, earlier);
+            if (position) updateText(text.id, { ...position, autoPosition: true });
+            earlier.push(position ? { ...box, ...position } : box);
+        }
+    }, [mask, foregroundVisible, imageOpacity, imageSize, texts, updateText]);
 
     // Attach transformer to selected text
     useEffect(() => {
@@ -161,6 +187,10 @@ export function CanvasWorkspace() {
     // Calculate image position to center it
     const imageX = (stageSize.width - imageSize.width) / 2;
     const imageY = (stageSize.height - imageSize.height) / 2;
+    // Fit the preview above the mobile controls without changing export coordinates.
+    const previewScale = panelHeight && imageSize.height
+        ? Math.min(1, Math.max(1, stageSize.height - panelHeight - 32) / imageSize.height)
+        : 1;
 
     // Calculate snapping guides
     const handleDrag = (textId: string, node: TextType) => {
@@ -266,6 +296,7 @@ export function CanvasWorkspace() {
         >
             <Stage
                 ref={stageRef}
+                style={{ transform: `translateY(${-panelHeight / 2}px) scale(${previewScale})` }}
                 width={stageSize.width}
                 height={stageSize.height}
                 onClick={handleStageClick}
@@ -339,7 +370,7 @@ export function CanvasWorkspace() {
                     ))}
 
                     {/* Layer 3: Foreground */}
-                    {foregroundImage && foregroundVisible && (
+                    {foregroundImage && foregroundVisible && mask !== null && (
                         <URLImage
                             src={foregroundImage}
                             x={imageX}
@@ -348,6 +379,7 @@ export function CanvasWorkspace() {
                             height={imageSize.height}
                             opacity={imageOpacity}
                             listening={false}
+                            onLoad={handleSubjectLoad}
                         />
                     )}
 
@@ -395,7 +427,7 @@ export function CanvasWorkspace() {
                 </Layer>
             </Stage>
 
-            {image && !isProcessing && !foregroundImage && (
+            {image && !isProcessing && (!foregroundImage || mask === null) && (
                 <p role="alert" className="absolute inset-x-3 top-3 mx-auto w-fit rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-950">
                     Couldn’t separate the subject. Use Replace to try the image again.
                 </p>

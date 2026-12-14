@@ -49,6 +49,7 @@ export function ToolSidebar() {
         imageOpacity,
         backgroundVisible,
         foregroundVisible,
+        canvasWidth,
         canvasPreset,
         loadImage,
         setImageOpacity,
@@ -216,7 +217,7 @@ export function ToolSidebar() {
 
                 {/* Text Tab */}
                 <TabsContent value="text" className="flex-1 p-3 space-y-3 overflow-y-auto mt-0">
-                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium" disabled={!image}>
+                    <Button onClick={addText} className="w-full h-9 rounded-lg bg-primary text-white hover:brightness-95 text-xs font-medium" disabled={!image || !canvasWidth}>
                         <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Text Layer
                     </Button>
 

@@ -20,6 +20,7 @@ export interface TextElement {
   content: string;
   x: number;
   y: number;
+  autoPosition: boolean;
   fontSize: number;
   fontFamily: string;
   fontWeight: number;
@@ -101,8 +102,9 @@ const generateId = () => Math.random().toString(36).substring(2, 9);
 
 const defaultTextElement: Omit<TextElement, "id"> = {
   content: "Your Text Here",
-  x: 100,
-  y: 100,
+  x: 0,
+  y: 0,
+  autoPosition: true,
   fontSize: 72,
   fontFamily: "Bebas Neue",
   fontWeight: 400,
@@ -142,8 +144,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   isProcessing: false,
   backgroundVisible: true,
   foregroundVisible: true,
-  canvasWidth: 1280,
-  canvasHeight: 720,
+  canvasWidth: 0,
+  canvasHeight: 0,
   canvasPreset: "youtube-thumbnail",
   texts: [],
   selectedTextId: null,
@@ -154,7 +156,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   loadImage: async (file) => {
     const image = URL.createObjectURL(file);
     releaseImageUrls(get());
-    set({ image, foregroundImage: null, isProcessing: true });
+    set({ image, foregroundImage: null, isProcessing: true, canvasWidth: 0, canvasHeight: 0, backgroundVisible: true });
     try {
       const { removeBackground } = await import("@imgly/background-removal");
       const foreground = await removeBackground(file);
@@ -170,26 +172,22 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   setImageOpacity: (opacity) => set({ imageOpacity: opacity }),
   setCanvasDimensions: (width, height) => set({ canvasWidth: width, canvasHeight: height }),
-  setCanvasPreset: (preset) => {
-    const presetConfig = CANVAS_PRESETS[preset];
-    set({
-      canvasPreset: preset,
-      canvasWidth: presetConfig.width,
-      canvasHeight: presetConfig.height,
-    });
-  },
+  // Text coordinates are in displayed image pixels, independent of the export preset.
+  setCanvasPreset: (canvasPreset) => set({ canvasPreset }),
   setBackgroundVisible: (visible) => set({ backgroundVisible: visible }),
   setForegroundVisible: (visible) => set({ foregroundVisible: visible }),
 
   // Text actions
   addText: () => {
     const { canvasWidth, canvasHeight, pushHistory } = get();
+    if (!canvasWidth || !canvasHeight) return;
     pushHistory();
     const newText: TextElement = {
       ...defaultTextElement,
       id: generateId(),
-      x: canvasWidth / 2 - 150,
-      y: canvasHeight / 2 - 36,
+      x: canvasWidth * 0.05,
+      y: canvasHeight * 0.15,
+      fontSize: Math.max(12, Math.min(defaultTextElement.fontSize, Math.floor(canvasWidth / 8.5), Math.floor(canvasHeight / 4))),
     };
     set((state) => ({
       texts: [...state.texts, newText],
@@ -198,9 +196,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   updateText: (id, updates) => {
+    const moved = updates.x !== undefined || updates.y !== undefined;
     set((state) => ({
       texts: state.texts.map((text) =>
-        text.id === id ? { ...text, ...updates } : text
+        text.id === id ? { ...text, autoPosition: moved ? false : text.autoPosition, ...updates } : text
       ),
     }));
   },
@@ -223,6 +222,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const newText: TextElement = {
       ...textToDuplicate,
       id: generateId(),
+      autoPosition: false,
       x: textToDuplicate.x + 20,
       y: textToDuplicate.y + 20,
     };
@@ -308,6 +308,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       isProcessing: false,
       backgroundVisible: true,
       foregroundVisible: true,
+      canvasWidth: 0,
+      canvasHeight: 0,
       texts: [],
       selectedTextId: null,
       history: [],

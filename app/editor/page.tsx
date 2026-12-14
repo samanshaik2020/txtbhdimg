@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { ToolSidebar } from "@/components/ToolSidebar";
 import { MobileToolbar } from "@/components/MobileToolbar";
 import { useEditorStore } from "@/lib/store";
@@ -16,6 +17,7 @@ const CanvasWorkspace = dynamic(
 
 export default function EditorPage() {
   const { image, isProcessing, loadImage, undo, redo } = useEditorStore();
+  const [panelHeight, setPanelHeight] = useState(0);
 
   return (
     <EditorFrame
@@ -28,9 +30,9 @@ export default function EditorPage() {
       undo={undo}
       redo={redo}
       sidebar={<ToolSidebar />}
-      toolbar={<MobileToolbar />}
+      toolbar={<MobileToolbar onPanelHeightChange={setPanelHeight} />}
     >
-      <CanvasWorkspace />
+      <CanvasWorkspace panelHeight={panelHeight} />
     </EditorFrame>
   );
 }

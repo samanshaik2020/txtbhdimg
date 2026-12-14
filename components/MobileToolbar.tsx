@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditorStore, type TextElement } from "@/lib/store";
 import { useTheme } from "@/components/ThemeProvider";
 import { FONTS, getFontWeights } from "@/lib/fonts";
@@ -24,13 +24,26 @@ import {
 
 type ActivePanel = "none" | "add" | "style" | "color" | "layers";
 
-export function MobileToolbar() {
+export function MobileToolbar({ onPanelHeightChange }: { onPanelHeightChange: (height: number) => void }) {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
     const [activePanel, setActivePanel] = useState<ActivePanel>("none");
     const { theme } = useTheme();
 
+    useEffect(() => {
+        const panel = panelRef.current;
+        if (!panel || activePanel === "none") {
+            onPanelHeightChange(0);
+            return;
+        }
+        const observer = new ResizeObserver(() => onPanelHeightChange(panel.offsetHeight));
+        observer.observe(panel);
+        return () => observer.disconnect();
+    }, [activePanel, onPanelHeightChange]);
+
     const {
         image,
+        canvasWidth,
         isProcessing,
         texts,
         selectedTextId,
@@ -96,6 +109,7 @@ export function MobileToolbar() {
 
             {/* Bottom Sheet Panels */}
             <div
+                ref={panelRef}
                 className={`fixed bottom-16 left-0 right-0 z-40 transition-all duration-300 ease-out md:hidden ${activePanel !== "none" ? "translate-y-0" : "translate-y-full"
                     }`}
             >
@@ -134,6 +148,7 @@ export function MobileToolbar() {
                         <div className="px-4 pb-6 space-y-4">
                             <Button
                                 onClick={handleAddText}
+                                disabled={!canvasWidth}
                                 className="w-full h-12 rounded-xl bg-primary text-white hover:brightness-95 text-white font-medium"
                             >
                                 <Plus className="w-5 h-5 mr-2" />
